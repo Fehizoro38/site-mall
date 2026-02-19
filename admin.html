@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seller center Admin Dashboard</title>
+    <!-- Tailwind & Fonts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        
+        body {
+            background: #f3f4f6;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Sidebar styles */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 260px;
+            background: #000000;
+            color: white;
+            transition: all 0.3s ease;
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        .sidebar.collapsed {
+            width: 80px;
+        }
+
+        .sidebar.collapsed .nav-text,
+        .sidebar.collapsed #sidebar-title,
+        .sidebar.collapsed #admin-info-sidebar {
+            display: none;
+        }
+
+        .sidebar.collapsed .nav-item {
+            justify-content: center;
+            padding: 12px;
+        }
+
+        .sidebar.collapsed .nav-item i {
+            margin: 0;
+        }
+
+        .sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 0;
+        }
+
+        .sidebar-content::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .sidebar-content::-webkit-scrollbar-thumb {
+            background: #333;
+            border-radius: 4px;
+        }
+
+        .sidebar-footer {
+            padding: 16px;
+            border-top: 1px solid #333;
+            background: #000000;
+        }
+
+        .main-content {
+            margin-left: 260px;
+            transition: all 0.3s ease;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .main-content.expanded {
+            margin-left: 80px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            color: #9ca3af;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            gap: 12px;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: #1f1f1f;
+            color: white;
+        }
+
+        .nav-item i {
+            width: 24px;
+            font-size: 1.2rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            border: 1px solid #e5e7eb;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+        }
+
+        /* Table styles */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th {
+            text-align: left;
+            padding: 16px;
+            background: #f9fafb;
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #6b7280;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .data-table td {
+            padding: 16px;
+            border-bottom: 1px solid #e5e7eb;
+            color: #1f2937;
+        }
+
+        .data-table tr:hover td {
+            background: #f9fafb;
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .badge-success { background: #10b981; color: white; }
+        .badge-warning { background: #f59e0b; color: white; }
+        .badge-danger { background: #ef4444; color: white; }
+        .badge-info { background: #3b82f6; color: white; }
+        .badge-gray { background: #9ca3af; color: white; }
+        .badge-primary { background: #8b5cf6; color: white; }
+        .badge-gold { background: #f59e0b; color: white; }
+
+        .stats-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            border-left: 4px solid #000;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #000;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            transform: translateX(200%);
+            transition: transform 0.3s ease;
+            z-index: 300;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ef4444;
+            color: white;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .notification-panel {
+            position: absolute;
+            top: 50px;
+            right: 0;
+            width: 320px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            display: none;
+            z-index: 100;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .notification-panel.show {
+            display: block;
+        }
+
+        .notification-item {
+            padding: 12px;
+            border-bottom: 1px solid #e5e7eb;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .notification-item:hover {
+            background: #f9fafb;
+        }
+
+        .notification-item.unread {
+            background: #eff6ff;
+        }
+
+        .btn-primary {
+            background: #000;
+            color: white;
+            transition: all 0.2s ease;
+            border: none;
+        }
+        .btn-primary:hover {
+            background: #333;
+        }
+        .btn-outline {
+            border: 1px solid #000;
+            color: #000;
+            background: transparent;
+            transition: all 0.2s ease;
+        }
+        .btn-outline:hover {
+            background: #000;
+            color: white;
+        }
+        .input-field {
+            border: 1px solid #e5e7eb;
+            transition: all 0.2s ease;
+        }
+        .input-field:focus {
+            border-color: #000;
+            outline: none;
+        }
+        .hidden {
+            display: none;
+        }
+        .flex.items-center.gap-2 img {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="p-4 flex items-center justify-between border-b border-gray-800 flex-shrink-0">
+            <span class="font-bold text-xl" id="sidebar-title">Seller center</span>
+            <button onclick="toggleSidebar()" class="text-gray-400 hover:text-white">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+
+        <div class="p-4 border-b border-gray-800 flex-shrink-0" id="admin-profile-sidebar">
+            <div class="flex items-center gap-3">
+                <img id="admin-avatar-sidebar" src="https://via.placeholder.com/40" class="w-10 h-10 rounded-full object-cover border-2 border-white">
+                <div id="admin-info-sidebar">
+                    <p class="font-semibold" id="admin-name-sidebar">Admin</p>
+                    <p class="text-xs text-gray-400" id="admin-role-sidebar">Super Admin</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-content">
+            <div class="nav-item active" onclick="showPage('dashboard')" data-page="dashboard">
+                <i class="fas fa-desktop"></i>
+                <span class="nav-text">Dashboard</span>
+            </div>
+            <div class="nav-item" onclick="showPage('sellers')" data-page="sellers">
+                <i class="fas fa-users"></i>
+                <span class="nav-text">Merchants</span>
+            </div>
+            <div class="nav-item" onclick="showPage('activities')" data-page="activities">
+                <i class="fas fa-history"></i>
+                <span class="nav-text">Activities</span>
+            </div>
+            <div class="nav-item" onclick="showPage('transactions')" data-page="transactions">
+                <i class="fas fa-coins"></i>
+                <span class="nav-text">Transactions</span>
+            </div>
+            <div class="nav-item" onclick="showPage('products')" data-page="products">
+                <i class="fas fa-box"></i>
+                <span class="nav-text">Products</span>
+            </div>
+            <div class="nav-item" onclick="showPage('orders')" data-page="orders">
+                <i class="fas fa-shopping-cart"></i>
+                <span class="nav-text">Orders</span>
+            </div>
+            <div class="nav-item" onclick="showPage('user-activities')" data-page="user-activities">
+                <i class="fas fa-users-cog"></i>
+                <span class="nav-text">User Activities</span>
+            </div>
+            <div class="nav-item" onclick="showPage('profile')" data-page="profile">
+                <i class="fas fa-user"></i>
+                <span class="nav-text">Profile</span>
+            </div>
+            <div class="nav-item" onclick="showPage('settings')" data-page="settings">
+                <i class="fas fa-cog"></i>
+                <span class="nav-text">Settings</span>
+            </div>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="nav-item" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i>
+                <span class="nav-text">Logout</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content" id="main-content">
+        <!-- Top Bar -->
+        <div class="bg-white border-b px-6 py-3 flex items-center justify-between sticky top-0 z-40">
+            <h1 class="text-xl font-semibold" id="page-title">Dashboard</h1>
+            
+            <div class="flex items-center gap-4">
+                <div class="relative">
+                    <button onclick="toggleNotifications()" class="p-2 hover:bg-gray-100 rounded-full relative">
+                        <i class="fas fa-bell text-gray-600 text-xl"></i>
+                        <span id="notificationBadge" class="notification-badge hidden">0</span>
+                    </button>
+                    
+                    <!-- Notifications Panel -->
+                    <div id="notificationPanel" class="notification-panel">
+                        <div class="p-3 border-b flex justify-between items-center bg-gray-50">
+                            <h3 class="font-semibold">Notifications</h3>
+                            <button onclick="markAllActivitiesAsRead()" class="text-xs text-blue-600 hover:underline">Mark all as read</button>
+                        </div>
+                        <div id="notificationsList" class="divide-y max-h-80 overflow-y-auto">
+                            <!-- Notifications will appear here -->
+                        </div>
+                        <div class="p-2 text-center border-t bg-gray-50">
+                            <button onclick="showPage('user-activities')" class="text-xs text-blue-600 hover:underline">View all activities</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-3 cursor-pointer" onclick="showPage('profile')">
+                    <img id="admin-avatar-top" src="https://via.placeholder.com/32" class="w-8 h-8 rounded-full object-cover">
+                    <span id="admin-name-top">Admin</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pages Container -->
+        <div class="p-6">
+            <!-- DASHBOARD PAGE -->
+            <div id="page-dashboard" class="page">
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    <div class="stats-card">
+                        <p class="text-sm text-gray-500 mb-1">Total Sellers</p>
+                        <p class="text-3xl font-bold" id="total-sellers">0</p>
+                        <p class="text-xs text-gray-400 mt-1">
+                            <span id="active-sellers-count">0</span> active · 
+                            <span id="inactive-sellers-count">0</span> inactive
+                        </p>
+                    </div>
+                    <div class="stats-card">
+                        <p class="text-sm text-gray-500 mb-1">Total Products</p>
+                        <p class="text-3xl font-bold" id="total-products">0</p>
+                    </div>
+                    <div class="stats-card">
+                        <p class="text-sm text-gray-500 mb-1">Total Orders</p>
+                        <p class="text-3xl font-bold" id="total-orders">0</p>
+                    </div>
+                    <div class="stats-card">
+                        <p class="text-sm text-gray-500 mb-1">Total Revenue</p>
+                        <p class="text-3xl font-bold" id="total-revenue">$0</p>
+                    </div>
+                </div>
+
+                <!-- Recent Activities Table -->
+                <div class="card p-5">
+                    <h3 class="font-semibold mb-4">Recent Activities</h3>
+                    <div class="overflow-x-auto">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Seller</th>
+                                    <th>Action</th>
+                                    <th>Details</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recent-activities-table">
+                                <!-- Filled dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SELLERS PAGE -->
+            <div id="page-sellers" class="page hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold">Sellers Management</h2>
+                    <div class="flex gap-2">
+                        <select id="seller-status-filter" class="input-field px-3 py-2 rounded-lg" onchange="filterSellers()">
+                            <option value="all">All sellers</option>
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                        <button onclick="exportSellers()" class="btn-outline px-4 py-2 rounded-lg flex items-center gap-2">
+                            <i class="fas fa-download"></i>
+                            Export CSV
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Store</th>
+                                    <th>Owner</th>
+                                    <th>Email</th>
+                                    <th>Country</th>
+                                    <th>Joined</th>
+                                    <th>Last Active</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sellers-table">
+                                <!-- Filled dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ACTIVITIES PAGE -->
+            <div id="page-activities" class="page hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold">All Activities</h2>
+                    <div class="flex gap-2">
+                        <select id="activity-filter" class="input-field px-3 py-2 rounded-lg" onchange="filterActivities()">
+                            <option value="all">All activities</option>
+                            <option value="login">Logins</option>
+                            <option value="logout">Logouts</option>
+                            <option value="product">Products</option>
+                            <option value="order">Orders</option>
+                            <option value="payment">Payments</option>
+                            <option value="register">Registrations</option>
+                        </select>
+                        <button onclick="refreshActivities()" class="btn-outline px-3 py-2 rounded-lg">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Date & Time</th>
+                                    <th>Seller</th>
+                                    <th>Action Type</th>
+                                    <th>Description</th>
+                                </tr>
+                            </thead>
+                            <tbody id="activities-table">
+                                <!-- Filled dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TRANSACTIONS PAGE -->
+            <div id="page-transactions" class="page hidden">
+                <h2 class="text-2xl font-bold mb-6">All Transactions</h2>
+                <div class="card overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Seller</th>
+                                    <th>Type</th>
+                                    <th>Amount</th>
+                                    <th>Description</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transactions-table">
+                                <!-- Filled dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PRODUCTS PAGE -->
+            <div id="page-products" class="page hidden">
+                <h2 class="text-2xl font-bold mb-6">All Products</h2>
+                <div class="card overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Image</th>
+                                    <th>Product</th>
+                                    <th>Seller</th>
+                                    <th>Price</th>
+                                    <th>Stock</th>
+                                    <th>Category</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="products-table">
+                                <!-- Filled dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ORDERS PAGE -->
+            <div id="page-orders" class="page hidden">
+                <h2 class="text-2xl font-bold mb-6">All Orders</h2>
+                <div class="card overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Order ID</th>
+                                    <th>Seller</th>
+                                    <th>Product</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody id="orders-table">
+                                <!-- Filled dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PROFILE PAGE -->
+            <div id="page-profile" class="page hidden">
+                <div class="max-w-2xl mx-auto">
+                    <div class="card p-6">
+                        <h2 class="text-2xl font-bold mb-6">Admin Profile</h2>
+                        
+                        <div class="flex items-center gap-6 mb-6">
+                            <div class="relative">
+                                <img id="admin-avatar-profile" src="https://via.placeholder.com/100" class="w-24 h-24 rounded-full object-cover border-4 border-white shadow-lg">
+                                <button onclick="document.getElementById('admin-avatar-input').click()" class="absolute bottom-0 right-0 bg-black text-white p-2 rounded-full hover:bg-gray-800">
+                                    <i class="fas fa-camera text-sm"></i>
+                                </button>
+                                <input type="file" id="admin-avatar-input" accept="image/*" class="hidden" onchange="updateAdminAvatar(this)">
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-semibold" id="admin-profile-name">Admin User</h3>
+                                <p class="text-gray-500" id="admin-profile-email">admin@marketplace.com</p>
+                            </div>
+                        </div>
+
+                        <form id="admin-profile-form" class="space-y-4">
+                            <div>
+                                <label class="block text-sm text-gray-500 mb-1">Full Name</label>
+                                <input type="text" id="admin-name" class="input-field w-full px-3 py-2 rounded-lg">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-500 mb-1">Email</label>
+                                <input type="email" id="admin-email" class="input-field w-full px-3 py-2 rounded-lg">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-500 mb-1">New Password</label>
+                                <input type="password" id="admin-new-password" class="input-field w-full px-3 py-2 rounded-lg" placeholder="Leave blank to keep current">
+                            </div>
+                            <button type="submit" class="btn-primary px-6 py-2 rounded-lg">Update Profile</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- USER ACTIVITIES PAGE -->
+            <div id="page-user-activities" class="page hidden">
+                <h2 class="text-2xl font-bold mb-6">User Activities Log</h2>
+                <div class="card overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Date & Time</th>
+                                    <th>Seller</th>
+                                    <th>Action Type</th>
+                                    <th>Description</th>
+                                </tr>
+                            </thead>
+                            <tbody id="user-activities-table">
+                                <!-- Filled dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SETTINGS PAGE -->
+            <div id="page-settings" class="page hidden">
+                <div class="max-w-2xl mx-auto">
+                    <div class="card p-6">
+                        <h2 class="text-2xl font-bold mb-6">Settings</h2>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm text-gray-500 mb-1">Platform Name</label>
+                                <input type="text" id="platform-name" class="input-field w-full px-3 py-2 rounded-lg" value="MarketPlace Pro">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-500 mb-1">Admin Email</label>
+                                <input type="email" id="admin-email-settings" class="input-field w-full px-3 py-2 rounded-lg">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-500 mb-1">Commission Rate (%)</label>
+                                <input type="number" id="commission-rate" class="input-field w-full px-3 py-2 rounded-lg" value="10" step="0.1">
+                            </div>
+                            <div>
+                                <label class="block text-sm text-gray-500 mb-1">Inactivity Days</label>
+                                <input type="number" id="inactivity-days" class="input-field w-full px-3 py-2 rounded-lg" value="7" step="1">
+                                <p class="text-xs text-gray-400 mt-1">A seller is considered inactive after seven days without login</p>
+                            </div>
+                            <button onclick="saveAdminSettings()" class="btn-primary px-6 py-2 rounded-lg">Save Settings</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Seller Details Modal -->
+    <div id="seller-modal" class="modal">
+        <div class="bg-white rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto mx-4">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold">Seller Details</h3>
+                    <button onclick="closeModal('seller-modal')" class="p-1 hover:bg-gray-100 rounded">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <div id="seller-details-content" class="space-y-4">
+                    <!-- Filled dynamically -->
+                </div>
+
+                <div class="mt-6 border-t pt-4">
+                    <h4 class="font-semibold mb-3">Login Credentials</h4>
+                    <div class="bg-gray-50 p-3 rounded-lg mb-3" id="seller-credentials">
+                        <!-- Filled dynamically -->
+                    </div>
+                    <button onclick="copySellerCredentials()" class="btn-outline px-4 py-2 rounded-lg text-sm">
+                        <i class="fas fa-copy mr-2"></i>Copy Credentials
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast">
+        <span id="toast-msg">Success!</span>
+    </div>
+
+    <script>
+        // ============ UTILITIES ============
+        function getData(key, def) {
+            try {
+                var data = localStorage.getItem(key);
+                return data ? JSON.parse(data) : def;
+            } catch(e) {
+                console.error('Error parsing ' + key, e);
+                return def;
+            }
+        }
+
+        function setData(key, val) {
+            try {
+                localStorage.setItem(key, JSON.stringify(val));
+            } catch(e) {
+                console.error('Error saving ' + key, e);
+            }
+        }
+
+        function toast(msg) {
+            var el = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            el.classList.add('show');
+            setTimeout(function() {
+                el.classList.remove('show');
+            }, 2500);
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.add('active');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+
+        function toggleSidebar() {
+            var sidebar = document.getElementById('sidebar');
+            var main = document.getElementById('main-content');
+            sidebar.classList.toggle('collapsed');
+            main.classList.toggle('expanded');
+        }
+
+        // ============ NOTIFICATIONS ============
+        function getTimeAgo(timestamp) {
+            var seconds = Math.floor((Date.now() - timestamp) / 1000);
+            
+            if (seconds < 60) return 'just now';
+            var minutes = Math.floor(seconds / 60);
+            if (minutes < 60) return minutes + ' min ago';
+            var hours = Math.floor(minutes / 60);
+            if (hours < 24) return hours + ' hour' + (hours > 1 ? 's' : '') + ' ago';
+            var days = Math.floor(hours / 24);
+            return days + ' day' + (days > 1 ? 's' : '') + ' ago';
+        }
+
+        function getNotificationIcon(type) {
+            switch(type) {
+                case 'profile_updated':
+                case 'profile_picture_updated':
+                case 'profile_picture_removed':
+                    return '<i class="fas fa-user-edit text-blue-500"></i>';
+                case 'distribution_started':
+                    return '<i class="fas fa-truck text-orange-500"></i>';
+                case 'distribution_completed':
+                    return '<i class="fas fa-check-circle text-green-500"></i>';
+                case 'payment':
+                    return '<i class="fas fa-credit-card text-purple-500"></i>';
+                case 'vip_purchase':
+                    return '<i class="fas fa-crown text-yellow-500"></i>';
+                case 'product_added':
+                    return '<i class="fas fa-box text-indigo-500"></i>';
+                case 'product_updated':
+                    return '<i class="fas fa-edit text-blue-500"></i>';
+                case 'product_deleted':
+                    return '<i class="fas fa-trash text-red-500"></i>';
+                case 'order_placed':
+                    return '<i class="fas fa-shopping-cart text-pink-500"></i>';
+                case 'seller_register':
+                    return '<i class="fas fa-user-plus text-green-500"></i>';
+                case 'seller_login':
+                    return '<i class="fas fa-sign-in-alt text-blue-500"></i>';
+                case 'seller_logout':
+                    return '<i class="fas fa-sign-out-alt text-orange-500"></i>';
+                default:
+                    return '<i class="fas fa-bell text-gray-500"></i>';
+            }
+        }
+
+        function loadUserActivitiesNotifications() {
+            var activities = JSON.parse(localStorage.getItem('admin_activities') || '[]');
+            var notificationsList = document.getElementById('notificationsList');
+            
+            if (!notificationsList) return;
+            
+            if (activities.length === 0) {
+                notificationsList.innerHTML = '<div class="p-4 text-center text-gray-500">No notifications</div>';
+                updateNotificationBadge(0);
+                return;
+            }
+            
+            var html = '';
+            var unreadCount = 0;
+            
+            for (var i = 0; i < Math.min(20, activities.length); i++) {
+                var a = activities[i];
+                var timeAgo = getTimeAgo(a.timestamp);
+                var isUnread = !a.read;
+                if (isUnread) unreadCount++;
+                
+                var icon = getNotificationIcon(a.type);
+                var bgClass = isUnread ? 'bg-blue-50' : '';
+                
+                html += `
+                    <div class="notification-item ${bgClass} p-3 border-b hover:bg-gray-50 cursor-pointer" onclick="markActivityAsRead('${a.id}')">
+                        <div class="flex items-start gap-3">
+                            <div class="mt-1">${icon}</div>
+                            <div class="flex-1">
+                                <p class="font-medium text-sm">${a.sellerName || 'System'}</p>
+                                <p class="text-xs text-gray-600">${a.description}</p>
+                                <p class="text-xs text-gray-400 mt-1">${timeAgo}</p>
+                            </div>
+                            ${isUnread ? '<div class="w-2 h-2 bg-blue-600 rounded-full mt-2"></div>' : ''}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            notificationsList.innerHTML = html;
+            updateNotificationBadge(unreadCount);
+        }
+
+        function updateNotificationBadge(count) {
+            var badge = document.getElementById('notificationBadge');
+            if (!badge) return;
+            
+            if (count > 0) {
+                badge.textContent = count > 9 ? '9+' : count;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function markActivityAsRead(activityId) {
+            var activities = JSON.parse(localStorage.getItem('admin_activities') || '[]');
+            
+            for (var i = 0; i < activities.length; i++) {
+                if (activities[i].id === activityId) {
+                    activities[i].read = true;
+                    break;
+                }
+            }
+            
+            localStorage.setItem('admin_activities', JSON.stringify(activities));
+            loadUserActivitiesNotifications();
+            loadUserActivities();
+        }
+
+        function markAllActivitiesAsRead() {
+            var activities = JSON.parse(localStorage.getItem('admin_activities') || '[]');
+            
+            for (var i = 0; i < activities.length; i++) {
+                activities[i].read = true;
+            }
+            
+            localStorage.setItem('admin_activities', JSON.stringify(activities));
+            loadUserActivitiesNotifications();
+            toast('All notifications marked as read');
+        }
+
+        function toggleNotifications() {
+            var panel = document.getElementById('notificationPanel');
+            panel.classList.toggle('show');
+            loadUserActivitiesNotifications();
+        }
+
+        // ============ SELLERS MANAGEMENT ============
+        function getAllSellers() {
+            return getData('users', []);
+        }
+
+        function getSellerStatus(seller) {
+            var settings = getData('adminSettings', { inactivityDays: 7 });
+            var days = settings.inactivityDays || 7;
+            
+            var lastActive = seller.lastActive || seller.createdAt;
+            
+            if (!lastActive) return 'inactive';
+            
+            var lastActiveTime = new Date(lastActive).getTime();
+            var now = Date.now();
+            var diffDays = (now - lastActiveTime) / (1000 * 60 * 60 * 24);
+            
+            return diffDays <= days ? 'active' : 'inactive';
+        }
+
+        function renderSellers() {
+            var sellers = getAllSellers();
+            var tbody = document.getElementById('sellers-table');
+            var filter = document.getElementById('seller-status-filter')?.value || 'all';
+            
+            if (!tbody) return;
+            
+            if (sellers.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-gray-500">No sellers registered</td></tr>';
+                return;
+            }
+
+            var filteredSellers = sellers;
+            if (filter === 'active') {
+                filteredSellers = sellers.filter(s => getSellerStatus(s) === 'active');
+            } else if (filter === 'inactive') {
+                filteredSellers = sellers.filter(s => getSellerStatus(s) === 'inactive');
+            }
+
+            var html = '';
+            for (var i = 0; i < filteredSellers.length; i++) {
+                var s = filteredSellers[i];
+                var status = getSellerStatus(s);
+                var statusClass = status === 'active' ? 'badge-success' : 'badge-gray';
+                var statusText = status === 'active' ? 'Active' : 'Inactive';
+                
+                var lastActive = s.lastActive ? new Date(s.lastActive).toLocaleString() : (s.createdAt ? new Date(s.createdAt).toLocaleString() : 'Never');
+                
+                var avatarHtml = s.logo ? 
+                    `<img src="${s.logo}" class="w-8 h-8 rounded-full object-cover inline-block mr-2">` : 
+                    `<div class="w-8 h-8 bg-gray-300 rounded-full inline-flex items-center justify-center text-sm font-bold mr-2">${(s.storeName || 'U').charAt(0).toUpperCase()}</div>`;
+                
+                html += '<tr>' +
+                    '<td><div class="flex items-center">' + avatarHtml + '<span class="font-medium">' + (s.storeName || '-') + '</span></div></td>' +
+                    '<td>' + (s.fullName || '-') + '</td>' +
+                    '<td>' + (s.email || '-') + '</td>' +
+                    '<td>' + (s.country || '-') + '</td>' +
+                    '<td>' + (s.createdAt ? new Date(s.createdAt).toLocaleDateString() : '-') + '</td>' +
+                    '<td>' + lastActive + '</td>' +
+                    '<td><span class="badge ' + statusClass + '">' + statusText + '</span></td>' +
+                    '<td>' +
+                        '<button onclick="viewSeller(\'' + s.id + '\')" class="text-blue-600 hover:text-blue-800 mr-2">' +
+                            '<i class="fas fa-eye"></i>' +
+                        '</button>' +
+                        '<button onclick="deleteSeller(\'' + s.id + '\')" class="text-red-600 hover:text-red-800">' +
+                            '<i class="fas fa-trash"></i>' +
+                        '</button>' +
+                    '</td>' +
+                '</tr>';
+            }
+            
+            if (filteredSellers.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-gray-500">No sellers found</td></tr>';
+            } else {
+                tbody.innerHTML = html;
+            }
+        }
+
+        function filterSellers() {
+            renderSellers();
+        }
+
+        function viewSeller(id) {
+            var sellers = getAllSellers();
+            var seller = sellers.find(s => s.id === id);
+            
+            if (!seller) return;
+            
+            var status = getSellerStatus(seller);
+            var statusText = status === 'active' ? 'Active' : 'Inactive';
+            var statusClass = status === 'active' ? 'text-green-600' : 'text-gray-600';
+            
+            var avatarHtml = seller.logo ? 
+                `<img src="${seller.logo}" class="w-16 h-16 rounded-full object-cover border-2 border-gray-300">` : 
+                `<div class="w-16 h-16 bg-gradient-to-br from-gray-700 to-black rounded-full flex items-center justify-center text-white text-2xl font-bold">${(seller.storeName || 'U').charAt(0).toUpperCase()}</div>`;
+            
+            var content = document.getElementById('seller-details-content');
+            content.innerHTML = `
+                <div class="flex items-center gap-4 mb-4">
+                    ${avatarHtml}
+                    <div>
+                        <h4 class="font-bold text-lg">${seller.storeName || 'No store name'}</h4>
+                        <p class="text-gray-500">${seller.fullName || 'No name'}</p>
+                        <p class="${statusClass} font-medium">${statusText}</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-gray-50 p-3 rounded">
+                        <p class="text-xs text-gray-500">Email</p>
+                        <p class="font-medium">${seller.email || '-'}</p>
+                    </div>
+                    <div class="bg-gray-50 p-3 rounded">
+                        <p class="text-xs text-gray-500">Phone</p>
+                        <p class="font-medium">${seller.phone || '-'}</p>
+                    </div>
+                    <div class="bg-gray-50 p-3 rounded">
+                        <p class="text-xs text-gray-500">Country</p>
+                        <p class="font-medium">${seller.country || '-'}</p>
+                    </div>
+                    <div class="bg-gray-50 p-3 rounded">
+                        <p class="text-xs text-gray-500">Address</p>
+                        <p class="font-medium">${seller.storeAddress || '-'}</p>
+                    </div>
+                    <div class="bg-gray-50 p-3 rounded">
+                        <p class="text-xs text-gray-500">Joined</p>
+                        <p class="font-medium">${seller.createdAt ? new Date(seller.createdAt).toLocaleDateString() : '-'}</p>
+                    </div>
+                    <div class="bg-gray-50 p-3 rounded">
+                        <p class="text-xs text-gray-500">Last Active</p>
+                        <p class="font-medium">${seller.lastActive ? new Date(seller.lastActive).toLocaleString() : (seller.createdAt ? new Date(seller.createdAt).toLocaleString() : 'Never')}</p>
+                    </div>
+                </div>
+                ${seller.docPhoto ? `
+                <div class="border-t pt-3 mt-3">
+                    <p class="font-semibold mb-2">Document Photo</p>
+                    <img src="${seller.docPhoto}" class="mt-2 max-w-full h-32 object-cover rounded border">
+                </div>
+                ` : ''}
+            `;
+
+            var credDiv = document.getElementById('seller-credentials');
+            credDiv.innerHTML = `
+                <p class="mb-1"><strong>Login Password:</strong> ${seller.loginPwd || 'N/A'}</p>
+                <p><strong>Funds Password:</strong> ${seller.fundsPwd || 'N/A'}</p>
+            `;
+
+            openModal('seller-modal');
+        }
+
+        function deleteSeller(id) {
+            if (confirm('Are you sure you want to delete this seller?')) {
+                var sellers = getAllSellers();
+                var newSellers = sellers.filter(s => s.id !== id);
+                setData('users', newSellers);
+                
+                localStorage.removeItem('products_' + id);
+                localStorage.removeItem('orders_' + id);
+                localStorage.removeItem('transactions_' + id);
+                
+                renderSellers();
+                updateDashboardStats();
+                toast('Seller deleted');
+            }
+        }
+
+        function exportSellers() {
+            var sellers = getAllSellers();
+            var csv = 'Store Name,Owner Name,Email,Country,Status,Last Active,Joined Date\n';
+            
+            for (var s of sellers) {
+                var status = getSellerStatus(s);
+                var statusText = status === 'active' ? 'Active' : 'Inactive';
+                var lastActive = s.lastActive ? new Date(s.lastActive).toLocaleString() : (s.createdAt ? new Date(s.createdAt).toLocaleString() : '');
+                csv += `"${s.storeName || ''}","${s.fullName || ''}","${s.email || ''}","${s.country || ''}","${statusText}","${lastActive}","${s.createdAt ? new Date(s.createdAt).toLocaleDateString() : ''}"\n`;
+            }
+            
+            var blob = new Blob([csv], { type: 'text/csv' });
+            var url = window.URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = 'sellers_' + new Date().toISOString().slice(0,10) + '.csv';
+            a.click();
+        }
+
+        function copySellerCredentials() {
+            var creds = document.getElementById('seller-credentials').innerText;
+            navigator.clipboard.writeText(creds).then(() => {
+                toast('Credentials copied to clipboard');
+            });
+        }
+
+        // ============ ACTIVITIES ============
+        function getAllActivities() {
+            return getData('activities', []);
+        }
+
+        function renderActivities() {
+            var activities = getAllActivities();
+            var tbody = document.getElementById('activities-table');
+            var filter = document.getElementById('activity-filter')?.value || 'all';
+            
+            if (!tbody) return;
+            
+            if (filter !== 'all') {
+                activities = activities.filter(a => a.type === filter);
+            }
+
+            if (activities.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center py-8 text-gray-500">No activities found</td></tr>';
+                return;
+            }
+
+            var html = '';
+            for (var i = 0; i < activities.length; i++) {
+                var a = activities[i];
+                var date = new Date(a.timestamp).toLocaleString();
+                var typeClass = 'badge-info';
+                if (a.type === 'login') typeClass = 'badge-success';
+                if (a.type === 'logout') typeClass = 'badge-warning';
+                if (a.type === 'register') typeClass = 'badge-success';
+                if (a.type === 'product_added' || a.type === 'product_updated' || a.type === 'product_deleted') typeClass = 'badge-info';
+                if (a.type === 'order_placed' || a.type === 'distribution_started' || a.type === 'distribution_completed') typeClass = 'badge-warning';
+                
+                html += '<tr>' +
+                    '<td>' + date + '</td>' +
+                    '<td>' + (a.sellerName || 'System') + '</td>' +
+                    '<td><span class="badge ' + typeClass + '">' + (a.type || 'action').replace(/_/g, ' ') + '</span></td>' +
+                    '<td>' + (a.description || '-') + '</td>' +
+                '</tr>';
+            }
+            tbody.innerHTML = html;
+        }
+
+        function filterActivities() {
+            renderActivities();
+        }
+
+        function refreshActivities() {
+            renderActivities();
+            toast('Activities refreshed');
+        }
+
+        // ============ PRODUCTS ============
+        function getAllProducts() {
+            var allProducts = [];
+            
+            // Récupérer tous les produits du localStorage global 'products'
+            var globalProducts = getData('products', []);
+            if (globalProducts && globalProducts.length > 0) {
+                for (var j = 0; j < globalProducts.length; j++) {
+                    var p = globalProducts[j];
+                    p.sellerId = 'global';
+                    p.sellerName = 'Global Store';
+                    p.sellerEmail = '';
+                    allProducts.push(p);
+                }
+            }
+            
+            // Récupérer les produits par seller
+            var sellers = getAllSellers();
+            for (var i = 0; i < sellers.length; i++) {
+                var seller = sellers[i];
+                if (seller && seller.id) {
+                    var sellerProducts = getData('products_' + seller.id, []);
+                    if (sellerProducts && sellerProducts.length > 0) {
+                        for (var j = 0; j < sellerProducts.length; j++) {
+                            var p = sellerProducts[j];
+                            p.sellerId = seller.id;
+                            p.sellerName = seller.storeName || 'Unknown';
+                            p.sellerEmail = seller.email || '';
+                            allProducts.push(p);
+                        }
+                    }
+                }
+            }
+            
+            return allProducts;
+        }
+
+        function renderAllProducts() {
+            var products = getAllProducts();
+            var tbody = document.getElementById('products-table');
+            
+            if (!tbody) return;
+            
+            if (products.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8 text-gray-500">No products found</td></tr>';
+                return;
+            }
+
+            var html = '';
+            for (var i = 0; i < products.length; i++) {
+                var p = products[i];
+                html += '<tr>' +
+                    '<td>' +
+                        (p.image ? `<img src="${p.image}" class="w-10 h-10 rounded object-cover">` : 
+                         '<div class="w-10 h-10 bg-gray-200 rounded flex items-center justify-center"><i class="fas fa-image text-gray-400"></i></div>') +
+                    '</td>' +
+                    '<td class="font-medium">' + (p.name || '-') + '</td>' +
+                    '<td>' + (p.sellerName || '-') + '<br><span class="text-xs text-gray-500">' + (p.sellerEmail || '') + '</span></td>' +
+                    '<td>$' + (p.price ? parseFloat(p.price).toFixed(2) : '0.00') + '</td>' +
+                    '<td>' + (p.stock || 0) + '</td>' +
+                    '<td>' + (p.category || '-') + '</td>' +
+                    '<td>' +
+                        '<button onclick="deleteProductAdmin(\'' + p.id + '\', \'' + (p.sellerId || 'global') + '\')" class="text-red-600 hover:text-red-800">' +
+                            '<i class="fas fa-trash"></i>' +
+                        '</button>' +
+                    '</td>' +
+                '</tr>';
+            }
+            tbody.innerHTML = html;
+        }
+
+        function deleteProductAdmin(productId, sellerId) {
+            if (confirm('Delete this product?')) {
+                if (sellerId === 'global') {
+                    var products = getData('products', []);
+                    products = products.filter(p => p.id !== productId);
+                    setData('products', products);
+                } else {
+                    var products = getData('products_' + sellerId, []);
+                    products = products.filter(p => p.id !== productId);
+                    setData('products_' + sellerId, products);
+                }
+                renderAllProducts();
+                updateDashboardStats();
+                toast('Product deleted');
+            }
+        }
+
+        // ============ ORDERS ============
+        function getAllOrders() {
+            var allOrders = [];
+            
+            // Récupérer toutes les commandes du localStorage global 'orders'
+            var globalOrders = getData('orders', []);
+            if (globalOrders && globalOrders.length > 0) {
+                for (var j = 0; j < globalOrders.length; j++) {
+                    var o = globalOrders[j];
+                    o.sellerId = 'global';
+                    o.sellerName = 'Global Store';
+                    allOrders.push(o);
+                }
+            }
+            
+            // Récupérer les commandes par seller
+            var sellers = getAllSellers();
+            for (var i = 0; i < sellers.length; i++) {
+                var seller = sellers[i];
+                if (seller && seller.id) {
+                    var sellerOrders = getData('orders_' + seller.id, []);
+                    if (sellerOrders && sellerOrders.length > 0) {
+                        for (var j = 0; j < sellerOrders.length; j++) {
+                            var o = sellerOrders[j];
+                            o.sellerId = seller.id;
+                            o.sellerName = seller.storeName || 'Unknown';
+                            allOrders.push(o);
+                        }
+                    }
+                }
+            }
+            
+            return allOrders;
+        }
+
+        function renderAllOrders() {
+            var orders = getAllOrders();
+            var tbody = document.getElementById('orders-table');
+            
+            if (!tbody) return;
+            
+            if (orders.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-8 text-gray-500">No orders found</td></tr>';
+                return;
+            }
+
+            var html = '';
+            for (var i = 0; i < orders.length; i++) {
+                var o = orders[i];
+                var statusClass = o.status === 'delivered' ? 'badge-success' : 
+                                 o.status === 'pending' ? 'badge-warning' : 'badge-info';
+                
+                html += '<tr>' +
+                    '<td>#' + (o.id ? o.id.slice(-8) : 'N/A') + '</td>' +
+                    '<td>' + (o.sellerName || '-') + '</td>' +
+                    '<td>' + (o.productName || '-') + '</td>' +
+                    '<td>$' + (o.amount ? parseFloat(o.amount).toFixed(2) : '0.00') + '</td>' +
+                    '<td><span class="badge ' + statusClass + '">' + (o.status || 'pending').replace('_', ' ') + '</span></td>' +
+                    '<td>' + (o.date ? new Date(o.date).toLocaleDateString() : '-') + '</td>' +
+                '</tr>';
+            }
+            tbody.innerHTML = html;
+        }
+
+        // ============ TRANSACTIONS ============
+        function getAllTransactions() {
+            var allTransactions = [];
+            
+            // Récupérer toutes les transactions du localStorage global 'transactions'
+            var globalTransactions = getData('transactions', []);
+            if (globalTransactions && globalTransactions.length > 0) {
+                for (var j = 0; j < globalTransactions.length; j++) {
+                    var t = globalTransactions[j];
+                    t.sellerId = 'global';
+                    t.sellerName = 'Global Store';
+                    allTransactions.push(t);
+                }
+            }
+            
+            // Récupérer les transactions par seller
+            var sellers = getAllSellers();
+            for (var i = 0; i < sellers.length; i++) {
+                var seller = sellers[i];
+                if (seller && seller.id) {
+                    var sellerTransactions = getData('transactions_' + seller.id, []);
+                    if (sellerTransactions && sellerTransactions.length > 0) {
+                        for (var j = 0; j < sellerTransactions.length; j++) {
+                            var t = sellerTransactions[j];
+                            t.sellerId = seller.id;
+                            t.sellerName = seller.storeName || 'Unknown';
+                            allTransactions.push(t);
+                        }
+                    }
+                }
+            }
+            
+            return allTransactions;
+        }
+
+        function renderTransactions() {
+            var transactions = getAllTransactions();
+            var tbody = document.getElementById('transactions-table');
+            
+            if (!tbody) return;
+            
+            if (transactions.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-8 text-gray-500">No transactions found</td></tr>';
+                return;
+            }
+
+            var html = '';
+            for (var i = 0; i < transactions.length; i++) {
+                var t = transactions[i];
+                var typeClass = t.type === 'deposit' || t.type === 'earnings' ? 'badge-success' : 'badge-danger';
+                var typeText = t.type === 'deposit' ? 'Deposit' : (t.type === 'earnings' ? 'Earnings' : 'Withdrawal');
+                
+                html += '<tr>' +
+                    '<td>' + (t.date ? new Date(t.date).toLocaleDateString() : '-') + '</td>' +
+                    '<td>' + (t.sellerName || '-') + '</td>' +
+                    '<td><span class="badge ' + typeClass + '">' + typeText + '</span></td>' +
+                    '<td>$' + (t.amount ? parseFloat(t.amount).toFixed(2) : '0.00') + '</td>' +
+                    '<td>' + (t.description || '-') + '</td>' +
+                    '<td><span class="badge badge-success">Completed</span></td>' +
+                '</tr>';
+            }
+            tbody.innerHTML = html;
+        }
+
+        // ============ USER ACTIVITIES ============
+        function loadUserActivities() {
+            var activities = JSON.parse(localStorage.getItem('admin_activities') || '[]');
+            var tbody = document.getElementById('user-activities-table');
+            
+            if (!tbody) return;
+            
+            if (activities.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center py-8 text-gray-500">No user activities yet</td></tr>';
+                return;
+            }
+            
+            var html = '';
+            for (var i = 0; i < Math.min(50, activities.length); i++) {
+                var a = activities[i];
+                var date = new Date(a.timestamp).toLocaleString();
+                var typeClass = 'badge-info';
+                
+                if (a.type.includes('profile')) typeClass = 'badge-success';
+                if (a.type.includes('payment')) typeClass = 'badge-warning';
+                if (a.type.includes('distribution')) typeClass = 'badge-primary';
+                if (a.type.includes('vip')) typeClass = 'badge-gold';
+                if (a.type.includes('product')) typeClass = 'badge-info';
+                
+                html += '<tr>' +
+                    '<td>' + date + '</td>' +
+                    '<td>' + (a.sellerName || 'Unknown') + '</td>' +
+                    '<td><span class="badge ' + typeClass + '">' + a.type.replace(/_/g, ' ') + '</span></td>' +
+                    '<td>' + a.description + '</td>' +
+                '</tr>';
+            }
+            tbody.innerHTML = html;
+        }
+
+        // ============ DASHBOARD ============
+        function updateDashboardStats() {
+            var sellers = getAllSellers();
+            var products = getAllProducts();
+            var orders = getAllOrders();
+            var transactions = getAllTransactions();
+            
+            var activeCount = 0;
+            var inactiveCount = 0;
+            
+            for (var i = 0; i < sellers.length; i++) {
+                if (getSellerStatus(sellers[i]) === 'active') {
+                    activeCount++;
+                } else {
+                    inactiveCount++;
+                }
+            }
+            
+            var totalRevenue = 0;
+            for (var i = 0; i < transactions.length; i++) {
+                if (transactions[i].type === 'deposit' || transactions[i].type === 'earnings') {
+                    totalRevenue += parseFloat(transactions[i].amount) || 0;
+                }
+            }
+            
+            document.getElementById('total-sellers').textContent = sellers.length;
+            document.getElementById('total-products').textContent = products.length;
+            document.getElementById('total-orders').textContent = orders.length;
+            document.getElementById('total-revenue').textContent = '$' + totalRevenue.toFixed(2);
+            
+            document.getElementById('active-sellers-count').textContent = activeCount;
+            document.getElementById('inactive-sellers-count').textContent = inactiveCount;
+            
+            renderRecentActivities();
+        }
+
+        function renderRecentActivities() {
+            var activities = getAllActivities().slice(0, 10);
+            var tbody = document.getElementById('recent-activities-table');
+            
+            if (!tbody) return;
+            
+            if (activities.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center py-8 text-gray-500">No recent activities</td></tr>';
+                return;
+            }
+
+            var html = '';
+            for (var i = 0; i < activities.length; i++) {
+                var a = activities[i];
+                var date = new Date(a.timestamp).toLocaleString();
+                var typeClass = 'badge-info';
+                if (a.type === 'login') typeClass = 'badge-success';
+                if (a.type === 'logout') typeClass = 'badge-warning';
+                if (a.type === 'register') typeClass = 'badge-success';
+                if (a.type === 'product_added' || a.type === 'product_updated' || a.type === 'product_deleted') typeClass = 'badge-info';
+                if (a.type === 'order_placed' || a.type === 'distribution_started' || a.type === 'distribution_completed') typeClass = 'badge-warning';
+                
+                html += '<tr>' +
+                    '<td>' + date + '</td>' +
+                    '<td>' + (a.sellerName || 'System') + '</td>' +
+                    '<td><span class="badge ' + typeClass + '">' + (a.type || 'action').replace(/_/g, ' ') + '</span></td>' +
+                    '<td>' + (a.description || '-') + '</td>' +
+                '</tr>';
+            }
+            tbody.innerHTML = html;
+        }
+
+        // ============ ADMIN AUTH ============
+        function checkAdminAccess() {
+            var session = localStorage.getItem('adminSession');
+            
+            if (!session) {
+                window.location.href = 'admin-login.html';
+                return false;
+            }
+            
+            try {
+                var admin = JSON.parse(session);
+                if (!admin.isAdmin) {
+                    localStorage.removeItem('adminSession');
+                    window.location.href = 'admin-login.html';
+                    return false;
+                }
+                return true;
+            } catch(e) {
+                window.location.href = 'admin-login.html';
+                return false;
+            }
+        }
+
+        function checkAdminAuth() {
+            var admin = getData('currentAdmin', null);
+            if (!admin) {
+                var defaultAdmin = {
+                    id: 'admin1',
+                    name: 'Admin',
+                    email: 'admin@marketplace.com',
+                    avatar: 'https://via.placeholder.com/100',
+                    role: 'Super Admin'
+                };
+                setData('currentAdmin', defaultAdmin);
+            }
+            return getData('currentAdmin', {});
+        }
+
+        function updateAdminUI() {
+            var admin = getData('currentAdmin', { name: 'Admin', email: 'admin@marketplace.com', avatar: 'https://via.placeholder.com/100' });
+            
+            document.getElementById('admin-name-sidebar').textContent = admin.name || 'Admin';
+            document.getElementById('admin-name-top').textContent = admin.name || 'Admin';
+            document.getElementById('admin-profile-name').textContent = admin.name || 'Admin';
+            document.getElementById('admin-profile-email').textContent = admin.email || 'admin@marketplace.com';
+            document.getElementById('admin-email-settings').value = admin.email || '';
+            
+            var avatarSrc = admin.avatar || 'https://via.placeholder.com/100';
+            document.getElementById('admin-avatar-sidebar').src = avatarSrc;
+            document.getElementById('admin-avatar-top').src = avatarSrc;
+            document.getElementById('admin-avatar-profile').src = avatarSrc;
+            
+            document.getElementById('admin-name').value = admin.name || '';
+            document.getElementById('admin-email').value = admin.email || '';
+        }
+
+        function updateAdminAvatar(input) {
+            if (input.files && input.files[0]) {
+                var reader = new FileReader();
+                reader.onload = function(e) {
+                    var admin = getData('currentAdmin', {});
+                    admin.avatar = e.target.result;
+                    setData('currentAdmin', admin);
+                    updateAdminUI();
+                    toast('Avatar updated');
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        document.getElementById('admin-profile-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            var admin = getData('currentAdmin', {});
+            
+            admin.name = document.getElementById('admin-name').value;
+            admin.email = document.getElementById('admin-email').value;
+            
+            var newPwd = document.getElementById('admin-new-password').value;
+            if (newPwd) {
+                admin.password = newPwd;
+            }
+            
+            setData('currentAdmin', admin);
+            
+            var session = JSON.parse(localStorage.getItem('adminSession') || '{}');
+            session.name = admin.name;
+            session.email = admin.email;
+            localStorage.setItem('adminSession', JSON.stringify(session));
+            
+            updateAdminUI();
+            toast('Profile updated');
+            document.getElementById('admin-new-password').value = '';
+        });
+
+        function saveAdminSettings() {
+            var settings = {
+                platformName: document.getElementById('platform-name').value,
+                commissionRate: document.getElementById('commission-rate').value,
+                inactivityDays: document.getElementById('inactivity-days').value
+            };
+            setData('adminSettings', settings);
+            
+            var admin = getData('currentAdmin', {});
+            admin.email = document.getElementById('admin-email-settings').value;
+            setData('currentAdmin', admin);
+            
+            toast('Settings saved');
+            
+            renderSellers();
+            updateDashboardStats();
+        }
+
+        function logout() {
+            localStorage.removeItem('adminSession');
+            window.location.href = 'admin-login.html';
+        }
+
+        // ============ NAVIGATION ============
+        function showPage(page) {
+            console.log('Showing page:', page);
+            
+            var pages = document.querySelectorAll('.page');
+            for (var i = 0; i < pages.length; i++) {
+                pages[i].classList.add('hidden');
+            }
+            
+            var selectedPage = document.getElementById('page-' + page);
+            if (selectedPage) {
+                selectedPage.classList.remove('hidden');
+            } else {
+                console.error('Page not found:', 'page-' + page);
+                return;
+            }
+
+            var navs = document.querySelectorAll('.nav-item');
+            for (var j = 0; j < navs.length; j++) {
+                navs[j].classList.remove('active');
+                var dataPage = navs[j].getAttribute('data-page');
+                if (dataPage === page) {
+                    navs[j].classList.add('active');
+                }
+            }
+            
+            var titles = {
+                'dashboard': 'Dashboard',
+                'sellers': 'Merchants',
+                'activities': 'Activities',
+                'user-activities': 'User Activities',
+                'transactions': 'Transactions',
+                'products': 'Products',
+                'orders': 'Orders',
+                'profile': 'Profile',
+                'settings': 'Settings'
+            };
+            
+            var titleElement = document.getElementById('page-title');
+            if (titleElement) {
+                titleElement.textContent = titles[page] || page;
+            }
+            
+            if (page === 'dashboard') {
+                updateDashboardStats();
+            } else if (page === 'sellers') {
+                renderSellers();
+            } else if (page === 'activities') {
+                renderActivities();
+            } else if (page === 'user-activities') {
+                loadUserActivities();
+            } else if (page === 'transactions') {
+                renderTransactions();
+            } else if (page === 'products') {
+                renderAllProducts();
+            } else if (page === 'orders') {
+                renderAllOrders();
+            }
+        }
+
+        // ============ MONITOR SELLER ACTIVITIES ============
+        function monitorSellerActivities() {
+            var sellers = getAllSellers();
+            var activities = JSON.parse(localStorage.getItem('admin_activities') || '[]');
+            
+            for (var i = 0; i < sellers.length; i++) {
+                var seller = sellers[i];
+                if (seller.createdAt) {
+                    var createdTime = new Date(seller.createdAt).getTime();
+                    var now = Date.now();
+                    if (now - createdTime < 5 * 60 * 1000) {
+                        var existingNotif = false;
+                        for (var j = 0; j < activities.length; j++) {
+                            if (activities[j].type === 'seller_register' && 
+                                activities[j].sellerId === seller.id &&
+                                (now - activities[j].timestamp) < 10 * 60 * 1000) {
+                                existingNotif = true;
+                                break;
+                            }
+                        }
+                        
+                        if (!existingNotif) {
+                            activities.unshift({
+                                id: Date.now().toString() + Math.random(),
+                                sellerId: seller.id,
+                                sellerName: seller.storeName || 'Unknown',
+                                type: 'seller_register',
+                                description: seller.storeName + ' has joined the platform',
+                                timestamp: Date.now(),
+                                read: false
+                            });
+                            
+                            var logActivities = getAllActivities();
+                            logActivities.unshift({
+                                id: Date.now().toString() + Math.random(),
+                                sellerId: seller.id,
+                                sellerName: seller.storeName || 'System',
+                                type: 'register',
+                                description: 'Registered on the platform',
+                                timestamp: Date.now()
+                            });
+                            setData('activities', logActivities.slice(0, 200));
+                        }
+                    }
+                }
+            }
+            
+            localStorage.setItem('admin_activities', JSON.stringify(activities.slice(0, 200)));
+            loadUserActivitiesNotifications();
+        }
+
+        // ============ INITIALIZATION ============
+        document.addEventListener('DOMContentLoaded', function() {
+            if (!checkAdminAccess()) return;
+            
+            checkAdminAuth();
+            updateAdminUI();
+            
+            updateDashboardStats();
+            renderSellers();
+            renderActivities();
+            renderTransactions();
+            renderAllProducts();
+            renderAllOrders();
+            loadUserActivities();
+            loadUserActivitiesNotifications();
+            
+            monitorSellerActivities();
+            setInterval(monitorSellerActivities, 30000);
+            setInterval(function() {
+                loadUserActivitiesNotifications();
+                updateDashboardStats();
+                if (!document.getElementById('page-products').classList.contains('hidden')) {
+                    renderAllProducts();
+                }
+                if (!document.getElementById('page-orders').classList.contains('hidden')) {
+                    renderAllOrders();
+                }
+                if (!document.getElementById('page-transactions').classList.contains('hidden')) {
+                    renderTransactions();
+                }
+            }, 5000);
+            
+            var settings = getData('adminSettings', {});
+            document.getElementById('platform-name').value = settings.platformName || 'MarketPlace Pro';
+            document.getElementById('commission-rate').value = settings.commissionRate || '10';
+            document.getElementById('inactivity-days').value = settings.inactivityDays || '7';
+            document.getElementById('admin-email-settings').value = getData('currentAdmin', {}).email || 'admin@marketplace.com';
+        });
+
+        document.addEventListener('click', function(event) {
+            var panel = document.getElementById('notificationPanel');
+            var bell = event.target.closest('.fa-bell') || event.target.closest('button[onclick="toggleNotifications()"]');
+            
+            if (!bell && panel && panel.classList.contains('show')) {
+                panel.classList.remove('show');
+            }
+        });
+    </script>
+</body>
+</html>
