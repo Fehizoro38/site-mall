@@ -872,7 +872,7 @@ Article 9 Other Provisions
 
             try {
                 const users = JSON.parse(localStorage.getItem('users') || '[]');
-                const user = users.find(u => u.email === email && u.loginPwd === pwd);
+                const user = users.find(u => u.email === email && u.password === pwd);
 
                 if (user) {
                     user.lastActive = new Date().toISOString();
@@ -883,7 +883,7 @@ Article 9 Other Provisions
                     const updatedUsers = users.map(u => u.id === user.id ? user : u);
                     localStorage.setItem('users', JSON.stringify(updatedUsers));
                     
-                    window.location.href = 'shop.html';
+                    window.location.href = 'index.html';
                 } else {
                     loginError.textContent = '❌ Incorrect email or password';
                 }
@@ -1056,8 +1056,8 @@ Article 9 Other Provisions
                     contractSigned: true,
                     contractDate: new Date().toISOString().split('T')[0],
                     signature: canvas.toDataURL(),
-                    loginPwd: loginPwd,
-                    fundsPwd: fundsPwd,
+                    password: loginPwd,
+                    password: fundsPwd,
                     createdAt: new Date().toISOString(),
                     lastActive: new Date().toISOString(),
                     isLoggedIn: true,
@@ -1109,7 +1109,7 @@ Article 9 Other Provisions
                 localStorage.setItem('currentUser', JSON.stringify(userData));
                 
                 // Redirection
-                window.location.href = 'shop.html';
+                window.location.href = 'index.html';
 
             } catch (error) {
                 console.error('❌ Registration error:', error);
